@@ -247,6 +247,8 @@ jobs:
         include:
           - os: "ubuntu-latest"
             cibw_archs_linux: "aarch64"
+          - os: "ubuntu-latest"
+            cibw_archs_linux: "riscv64"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -265,10 +267,10 @@ jobs:
         with:
           arch: ${{ matrix.os == 'windows-11-arm' && 'arm64' || 'x64' }}
       - name: Set up QEMU
-        if: ${{runner.os == 'Linux' && matrix.cibw_archs_linux == 'aarch64'}}
+        if: ${{runner.os == 'Linux' && matrix.cibw_archs_linux != 'x86_64'}}
         uses: docker/setup-qemu-action@v4
         with:
-          platforms: arm64
+          platforms: ${{ matrix.cibw_archs_linux == 'aarch64' && 'arm64' || 'riscv64' }}
       - name: Build wheels
         run: cibuildwheel --output-dir dist
         env:
