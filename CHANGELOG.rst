@@ -7,6 +7,10 @@ Changelog
 .. This document is user facing. Please word the changes in such a way
 .. that users understand how the changes affect the new version.
 
+version 1.1.1-dev
+-----------------
++ Wheels are now built for Linux riscv64 architectures.
+
 version 1.1.0
 -----------------
 + Python 3.10 and PyPy 3.10 are no longer supported. Added support for PyPy
