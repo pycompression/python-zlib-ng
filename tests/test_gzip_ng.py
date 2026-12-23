@@ -465,6 +465,18 @@ def test_seek():
     os.remove(tmpfile.name)
 
 
+def test_seek_backwards_with_buffered_input():
+    # Incompressible, so compressed data is left in the input buffer when
+    # seeking backwards.
+    data = os.urandom(100_000)
+    with gzip_ng.GzipNGFile(fileobj=io.BytesIO(gzip.compress(data))) as f:
+        assert f.read(50_000) == data[:50_000]
+        assert f.seek(10) == 10
+        assert f.read(50_000) == data[10:50_010]
+        f.rewind()
+        assert f.read() == data
+
+
 def test_bgzip():
     bgzip_file = Path(__file__).parent / "data" / "test.fastq.bgzip.gz"
     gzip_file = Path(__file__).parent / "data" / "test.fastq.gz"
