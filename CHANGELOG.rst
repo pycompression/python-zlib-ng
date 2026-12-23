@@ -7,6 +7,12 @@ Changelog
 .. This document is user facing. Please word the changes in such a way
 .. that users understand how the changes affect the new version.
 
+version 1.1.1-dev
+-----------------
++ ``python -m zlib_ng.gzip_ng`` exits with an error when the input and output
+  are the same file, as in ``-f -o data data``. It used to empty the file and
+  exit with status 0.
+
 version 1.1.0
 -----------------
 + Python 3.10 and PyPy 3.10 are no longer supported. Added support for PyPy
