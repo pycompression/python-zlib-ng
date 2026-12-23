@@ -465,6 +465,23 @@ def test_seek():
     os.remove(tmpfile.name)
 
 
+def test_tell_and_seek_forward_on_pipe():
+    data = bytes(range(256)) * 100
+    read_fd, write_fd = os.pipe()
+    with open(write_fd, "wb") as write_pipe:
+        write_pipe.write(gzip.compress(data))
+    with open(read_fd, "rb") as read_pipe:
+        with gzip_ng.GzipNGFile(fileobj=read_pipe) as f:
+            assert f.tell() == 0
+            assert f.read(10) == data[:10]
+            assert f.tell() == 10
+            assert f.seek(20_000) == 20_000
+            assert f.read(10) == data[20_000:20_010]
+            # Going back requires a seek in the pipe.
+            with pytest.raises(OSError):
+                f.seek(0)
+
+
 def test_bgzip():
     bgzip_file = Path(__file__).parent / "data" / "test.fastq.bgzip.gz"
     gzip_file = Path(__file__).parent / "data" / "test.fastq.gz"
