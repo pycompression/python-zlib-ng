@@ -54,6 +54,15 @@ def test_threaded_write(mode, threads):
     assert test_data == out_data
 
 
+@pytest.mark.parametrize(["level", "xfl"], [(1, 4), (6, 0), (9, 2)])
+def test_threaded_write_header_xfl_and_os(level, xfl):
+    raw = io.BytesIO()
+    with gzip_ng_threaded.open(raw, "wb", compresslevel=level):
+        pass
+    # RFC 1952: XFL is byte 8 and OS is byte 9. OS 255 means unknown.
+    assert raw.getvalue()[8:10] == bytes([xfl, 255])
+
+
 def test_threaded_open_no_threads():
     with tempfile.TemporaryFile("rb") as tmp:
         klass = gzip_ng_threaded.open(tmp, "rb", threads=0)
