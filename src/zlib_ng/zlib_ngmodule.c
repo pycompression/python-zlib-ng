@@ -2871,7 +2871,10 @@ GzipReader_writable(GzipReader *self, PyObject *Py_UNUSED(ignore))
 
 static PyObject *
 GzipReader_seekable(GzipReader *self, PyObject *Py_UNUSED(ignore)) {
-    return PyObject_CallMethod(self->fp, "seekable", NULL);
+    /* Forward seeks only read, so they work on any file. io.BufferedReader
+       also refuses tell() when this is false. CPython's gzip module does the
+       same in _PaddedFile.seekable(). */
+    Py_RETURN_TRUE;
 }
 
 static PyObject *
