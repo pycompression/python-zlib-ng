@@ -7,6 +7,12 @@ Changelog
 .. This document is user facing. Please word the changes in such a way
 .. that users understand how the changes affect the new version.
 
+version 1.1.1-dev
+-----------------
++ Fix ``gzip_ng_threaded`` files that stopped working when the thread that
+  opened them ended. Reading returned truncated data without an error, and
+  writing or closing waited forever.
+
 version 1.1.0
 -----------------
 + Python 3.10 and PyPy 3.10 are no longer supported. Added support for PyPy
