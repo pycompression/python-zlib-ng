@@ -136,6 +136,13 @@ class _ThreadedGzipReader(io.RawIOBase):
                     break
                 except queue.Empty:
                     if not self.worker.is_alive():
+                        # The worker may have queued its last block and
+                        # stopped after the get() call above timed out.
+                        try:
+                            data_from_queue = self.queue.get_nowait()
+                            break
+                        except queue.Empty:
+                            pass
                         if self.exception:
                             raise self.exception
                         # EOF reached

@@ -7,6 +7,11 @@ Changelog
 .. This document is user facing. Please word the changes in such a way
 .. that users understand how the changes affect the new version.
 
+version 1.1.1-dev
+-----------------
++ Fix a race condition in ``gzip_ng_threaded`` readers that could drop the
+  last block of the data without an error.
+
 version 1.1.0
 -----------------
 + Python 3.10 and PyPy 3.10 are no longer supported. Added support for PyPy
