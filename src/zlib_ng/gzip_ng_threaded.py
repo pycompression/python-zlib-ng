@@ -102,16 +102,23 @@ class _ThreadedGzipReader(io.RawIOBase):
         self._closed = False
         self.running = True
         self._calling_thread = threading.current_thread()
+        self._main_thread = threading.main_thread()
         self.worker.start()
 
     def _check_closed(self, msg=None):
         if self._closed:
             raise ValueError("I/O operation on closed file")
 
+    def _calling_threads_alive(self) -> bool:
+        # The thread that opened the file may end while other threads still use
+        # the file, so also check the main thread. When the interpreter exits
+        # both have ended, and the worker threads stop.
+        return self._calling_thread.is_alive() or self._main_thread.is_alive()
+
     def _decompress(self):
         block_size = self.block_size
         block_queue = self.queue
-        while self.running and self._calling_thread.is_alive():
+        while self.running and self._calling_threads_alive():
             try:
                 data = self.fileobj.read(block_size)
             except Exception as e:
@@ -119,7 +126,7 @@ class _ThreadedGzipReader(io.RawIOBase):
                 return
             if not data:
                 return
-            while self.running and self._calling_thread.is_alive():
+            while self.running and self._calling_threads_alive():
                 try:
                     block_queue.put(data, timeout=0.05)
                     break
@@ -223,6 +230,7 @@ class _ThreadedGzipWriter(io.RawIOBase):
             mode += "b"
         self.lock = threading.Lock()
         self._calling_thread = threading.current_thread()
+        self._main_thread = threading.main_thread()
         self.exception: Optional[Exception] = None
         self.level = level
         self.previous_block = b""
@@ -265,6 +273,10 @@ class _ThreadedGzipWriter(io.RawIOBase):
     def _check_closed(self, msg=None):
         if self._closed:
             raise ValueError("I/O operation on closed file")
+
+    def _calling_threads_alive(self) -> bool:
+        # See _ThreadedGzipReader._calling_threads_alive()
+        return self._calling_thread.is_alive() or self._main_thread.is_alive()
 
     def _write_gzip_header(self):
         """Simple gzip header. Only xfl flag is set according to level."""
@@ -368,7 +380,7 @@ class _ThreadedGzipWriter(io.RawIOBase):
             try:
                 data, zdict = in_queue.get(timeout=0.05)
             except queue.Empty:
-                if not (self.running and self._calling_thread.is_alive()):
+                if not (self.running and self._calling_threads_alive()):
                     return
                 continue
             try:
@@ -390,7 +402,7 @@ class _ThreadedGzipWriter(io.RawIOBase):
             try:
                 compressed, crc, data_length = output_queue.get(timeout=0.05)
             except queue.Empty:
-                if not (self.running and self._calling_thread.is_alive()):
+                if not (self.running and self._calling_threads_alive()):
                     return
                 continue
             self._crc = zlib_ng.crc32_combine(self._crc, crc, data_length)
@@ -408,7 +420,7 @@ class _ThreadedGzipWriter(io.RawIOBase):
             try:
                 data, zdict = in_queue.get(timeout=0.05)
             except queue.Empty:
-                if not (self.running and self._calling_thread.is_alive()):
+                if not (self.running and self._calling_threads_alive()):
                     return
                 continue
             try:

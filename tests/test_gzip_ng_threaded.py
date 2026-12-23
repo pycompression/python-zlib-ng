@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import types
 import zlib
@@ -239,6 +240,37 @@ def test_close_writer_writes_queued_blocks(threads):
     # close() must write the queued blocks before the gzip trailer.
     f.close()
     assert gzip.decompress(raw.getvalue()) == data
+
+
+def open_in_finished_thread(*args, **kwargs):
+    result = []
+    thread = threading.Thread(
+        target=lambda: result.append(gzip_ng_threaded.open(*args, **kwargs)))
+    thread.start()
+    thread.join()
+    return result[0]
+
+
+def test_reader_opened_in_finished_thread():
+    data = os.urandom(256 * 1024)
+    # With small blocks the queue is full long before the end of the file.
+    with open_in_finished_thread(io.BytesIO(gzip.compress(data)), "rb",
+                                 block_size=8 * 1024) as f:
+        assert f.read() == data
+
+
+@pytest.mark.parametrize("threads", [1, 3])
+def test_writer_opened_in_finished_thread(threads):
+    raw = io.BytesIO()
+    f = open_in_finished_thread(raw, "wb", threads=threads)
+    # The worker threads check whether to stop every 0.05 seconds.
+    time.sleep(0.2)
+    workers = [f.raw.output_worker] + f.raw.compression_workers
+    # Without running workers, the calls below would wait forever.
+    assert all(worker.is_alive() for worker in workers)
+    f.write(b"thisisatest")
+    f.close()
+    assert gzip.decompress(raw.getvalue()) == b"thisisatest"
 
 
 def test_reader_not_writable():
