@@ -10,6 +10,7 @@ import gzip
 import io
 import itertools
 import os
+import queue
 import subprocess
 import sys
 import tempfile
@@ -239,6 +240,26 @@ def test_close_writer_writes_queued_blocks(threads):
     # close() must write the queued blocks before the gzip trailer.
     f.close()
     assert gzip.decompress(raw.getvalue()) == data
+
+
+def test_reader_last_block_queued_after_timeout(monkeypatch):
+    f = gzip_ng_threaded._ThreadedGzipReader(
+        io.BytesIO(gzip.compress(b"thisisatest")))
+    # Simulate that the worker queues the last block and stops right after a
+    # get() call on the queue timed out.
+    f.worker.join()
+    queue_get = f.queue.get
+    timeouts = [queue.Empty()]
+
+    def get(*args, **kwargs):
+        if timeouts:
+            raise timeouts.pop()
+        return queue_get(*args, **kwargs)
+
+    monkeypatch.setattr(f.queue, "get", get)
+    with f:
+        assert f.read() == b"thisisatest"
+    assert not timeouts
 
 
 def test_reader_not_writable():
