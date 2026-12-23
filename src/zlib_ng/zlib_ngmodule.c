@@ -2710,6 +2710,10 @@ GzipReader_seek(GzipReader *self, PyObject *args, PyObject *kwargs)
         if (seek_result == NULL) {
             return NULL;
         }
+        Py_DECREF(seek_result);
+        /* The input buffer still holds data from the old file position. */
+        self->current_pos = self->input_buffer;
+        self->buffer_end = self->input_buffer;
         self->stream_phase = GzipReader_HEADER;
         self->_pos = 0;
         self->all_bytes_read = 0;
