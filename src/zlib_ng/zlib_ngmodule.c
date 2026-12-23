@@ -3013,7 +3013,7 @@ PyInit_zlib_ng(void)
         return NULL;
     }
 
-    ZlibError = PyErr_NewException("zlib_ng.error", NULL, NULL);
+    ZlibError = PyErr_NewException("zlib_ng.zlib_ng.error", NULL, NULL);
     if (ZlibError == NULL) {
         return NULL; 
     } 
