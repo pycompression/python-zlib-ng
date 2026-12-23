@@ -266,6 +266,11 @@ def main():
             if extension != ".gz" and not args.stdout:
                 sys.exit(f"filename doesn't end in .gz: {args.file!r}. "
                          f"Cannot determine output filename.")
+    if (args.file is not None and out_filepath is not None
+            and os.path.isfile(args.file) and os.path.exists(out_filepath)
+            and os.path.samefile(args.file, out_filepath)):
+        # Opening the output file would truncate the input file.
+        sys.exit(f"input and output are the same file: {args.file!r}")
     if out_filepath is not None and not args.force:
         if os.path.exists(out_filepath):
             yes_or_no = input(f"{out_filepath} already exists; "

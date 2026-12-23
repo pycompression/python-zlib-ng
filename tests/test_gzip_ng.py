@@ -194,6 +194,25 @@ def test_compress_infile_out_file_force(tmp_path, capsysbinary):
     assert out == b''
 
 
+@pytest.mark.parametrize("args", [
+    ["-f", "-o", "test", "test"],
+    ["-f", "-o", os.path.join(".", "test"), "test"],
+    ["-d", "-f", "-o", "test.gz", "test.gz"],
+])
+def test_infile_is_out_file(tmp_path, monkeypatch, args):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["", *args])
+    test = tmp_path / "test"
+    test.write_bytes(DATA)
+    test_gz = tmp_path / "test.gz"
+    test_gz.write_bytes(COMPRESSED_DATA)
+    with pytest.raises(SystemExit) as error:
+        gzip_ng.main()
+    error.match("same file")
+    assert test.read_bytes() == DATA
+    assert test_gz.read_bytes() == COMPRESSED_DATA
+
+
 def test_compress_infile_out_file_prompt(tmp_path, capsysbinary):
     test = tmp_path / "test"
     test.write_bytes(DATA)
