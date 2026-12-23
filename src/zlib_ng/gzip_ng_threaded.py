@@ -281,7 +281,7 @@ class _ThreadedGzipWriter(io.RawIOBase):
         else:
             xfl = 0
         self.raw.write(struct.pack(
-            "BBBBIBB", magic1, magic2, method, flags, mtime, os, xfl))
+            "BBBBIBB", magic1, magic2, method, flags, mtime, xfl, os))
 
     def start(self):
         self.running = True
