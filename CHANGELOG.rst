@@ -7,6 +7,12 @@ Changelog
 .. This document is user facing. Please word the changes in such a way
 .. that users understand how the changes affect the new version.
 
+version 1.1.1-dev
+-----------------
++ Fix pickling of ``zlib_ng.error``. When a ``multiprocessing`` worker process
+  raised it, the parent process got a pickling error instead. Tracebacks now
+  show ``zlib_ng.zlib_ng.error`` rather than ``zlib_ng.error``.
+
 version 1.1.0
 -----------------
 + Python 3.10 and PyPy 3.10 are no longer supported. Added support for PyPy

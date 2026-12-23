@@ -11,6 +11,7 @@
 
 import gzip
 import itertools
+import pickle
 import zlib
 from pathlib import Path
 
@@ -174,6 +175,14 @@ def test_decompress_gzip_ng(data_size, level):
     compressed = gzip_ng.compress(data, compresslevel=level)
     decompressed = gzip_ng.decompress(compressed)
     assert decompressed == data
+
+
+def test_error_can_be_pickled():
+    with pytest.raises(zlib_ng.error) as raised:
+        zlib_ng.decompress(b"not zlib data")
+    error = pickle.loads(pickle.dumps(raised.value))
+    assert type(error) is zlib_ng.error
+    assert error.args == raised.value.args
 
 
 @pytest.mark.parametrize(["unused_size", "wbits"],
