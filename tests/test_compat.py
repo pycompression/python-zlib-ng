@@ -187,3 +187,18 @@ def test_unused_data(unused_size, wbits):
     result = decompressor.decompress(compressed + unused_data)
     assert result == data
     assert decompressor.unused_data == unused_data
+
+
+@pytest.mark.parametrize("wbits", [-15, 15, 31])
+def test_unconsumed_tail_empty_after_eof(wbits):
+    data = b"A meaningful sentence starts with a capital and ends with a."
+    compressor = zlib.compressobj(wbits=wbits)
+    compressed = compressor.compress(data) + compressor.flush()
+    decompressor = zlib_ng.decompressobj(wbits=wbits)
+    result = decompressor.decompress(compressed + b"unused", 10)
+    assert decompressor.unconsumed_tail
+    result += decompressor.decompress(decompressor.unconsumed_tail, 1000)
+    assert result == data
+    assert decompressor.eof
+    assert decompressor.unused_data == b"unused"
+    assert decompressor.unconsumed_tail == b""
